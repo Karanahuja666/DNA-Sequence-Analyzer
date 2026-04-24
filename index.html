@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DNA Sequence Analyzer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;800&display=swap');
+
+  :root {
+    --bg: #050d12;
+    --panel: #0a1a22;
+    --border: #0f3a4a;
+    --accent: #00e5ff;
+    --accent2: #00ff9d;
+    --accent3: #ff4f7b;
+    --text: #c8e8f0;
+    --muted: #4a7a8a;
+    --A: #ff4f7b;
+    --T: #00e5ff;
+    --G: #00ff9d;
+    --C: #ffd166;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Exo 2', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    position: relative;
+    z-index: 1;
+    padding: 28px 40px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: linear-gradient(180deg, rgba(0,229,255,0.05) 0%, transparent 100%);
+  }
+
+  .logo {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 800;
+    color: var(--bg);
+    flex-shrink: 0;
+  }
+
+  header h1 {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: #fff;
+  }
+
+  header h1 span { color: var(--accent); }
+
+  .tagline {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 0.1em;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 30px 24px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+
+  .panel.full { grid-column: 1 / -1; }
+
+  .panel-title {
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    font-family: 'Share Tech Mono', monospace;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-title::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  textarea {
+    width: 100%;
+    background: rgba(0,229,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    padding: 14px;
+    resize: vertical;
+    min-height: 120px;
+    outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.6;
+    letter-spacing: 0.05em;
+  }
+
+  textarea:focus { border-color: var(--accent); }
+  textarea::placeholder { color: var(--muted); }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+
+  button {
+    font-family: 'Exo 2', sans-serif;
+    font-weight: 600;
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    padding: 10px 20px;
+    border-radius: 7px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #0099bb);
+    color: var(--bg);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(0,229,255,0.3);
+  }
+
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn-sample {
+    background: rgba(0,255,157,0.1);
+    border: 1px solid rgba(0,255,157,0.3);
+    color: var(--accent2);
+    font-size: 0.72rem;
+    padding: 8px 14px;
+  }
+
+  .btn-sample:hover { background: rgba(0,255,157,0.2); }
+
+  /* Stats grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .stat-card {
+    background: rgba(0,229,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    text-align: center;
+  }
+
+  .stat-value {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--accent);
+    font-family: 'Share Tech Mono', monospace;
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 0.68rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-top: 5px;
+  }
+
+  /* Nucleotide bar */
+  .nuc-bar-wrap { margin-top: 14px; }
+
+  .nuc-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .nuc-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.9rem;
+    font-weight: 700;
+    width: 20px;
+    text-align: center;
+  }
+
+  .nuc-bar-bg {
+    flex: 1;
+    height: 12px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .nuc-bar-fill {
+    height: 100%;
+    border-radius: 6px;
+    transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .nuc-pct {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    width: 40px;
+    text-align: right;
+  }
+
+  /* Sequence display */
+  .seq-display {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.82rem;
+    letter-spacing: 0.08em;
+    line-height: 2;
+    word-break: break-all;
+    background: rgba(0,229,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    min-height: 60px;
+    max-height: 160px;
+    overflow-y: auto;
+  }
+
+  .seq-display::-webkit-scrollbar { width: 4px; }
+  .seq-display::-webkit-scrollbar-track { background: transparent; }
+  .seq-display::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .n-A { color: var(--A); }
+  .n-T { color: var(--T); }
+  .n-G { color: var(--G); }
+  .n-C { color: var(--C); }
+
+  /* ORF table */
+  .orf-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .orf-table th {
+    text-align: left;
+    color: var(--accent);
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .orf-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(15,58,74,0.5);
+    color: var(--text);
+    vertical-align: top;
+  }
+
+  .orf-table tr:hover td { background: rgba(0,229,255,0.04); }
+
+  .orf-seq {
+    font-size: 0.7rem;
+    color: var(--accent2);
+    word-break: break-all;
+    max-width: 200px;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  .badge-plus { background: rgba(0,255,157,0.15); color: var(--accent2); }
+  .badge-minus { background: rgba(255,79,123,0.15); color: var(--accent3); }
+
+  /* GC meter */
+  .gc-meter {
+    margin-top: 12px;
+    height: 20px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .gc-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius: 10px;
+    transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+  }
+
+  .gc-label {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.7rem;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--bg);
+    font-weight: 700;
+    z-index: 1;
+  }
+
+  /* Protein */
+  .protein-display {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.06em;
+    line-height: 2;
+    word-break: break-all;
+    padding: 12px;
+    background: rgba(0,255,157,0.03);
+    border: 1px solid rgba(0,255,157,0.15);
+    border-radius: 8px;
+    color: var(--accent2);
+    min-height: 50px;
+  }
+
+  .empty-state {
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-style: italic;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .error-msg {
+    color: var(--accent3);
+    font-size: 0.78rem;
+    font-family: 'Share Tech Mono', monospace;
+    margin-top: 8px;
+  }
+
+  /* Melting temp */
+  .tm-display {
+    font-size: 2.2rem;
+    font-weight: 800;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--accent3);
+    text-align: center;
+    padding: 10px;
+  }
+
+  .tm-sub {
+    text-align: center;
+    font-size: 0.7rem;
+    color: var(--muted);
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .pulse {
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .reveal {
+    animation: reveal 0.4s ease forwards;
+  }
+
+  @keyframes reveal {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 700px) {
+    .container { grid-template-columns: 1fr; }
+    .panel.full { grid-column: 1; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🧬</div>
+  <div>
+    <h1>DNA <span>Sequence</span> Analyzer</h1>
+    <div class="tagline">// mini bioinformatics toolkit &nbsp;·&nbsp; v1.0</div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Input Panel -->
+  <div class="panel full">
+    <div class="panel-title">Input Sequence</div>
+    <textarea id="seqInput" placeholder="Paste or type a DNA sequence (A, T, G, C)...
+Example: ATGAAACCCGGGTTTTAA" rows="4"></textarea>
+    <div id="errorMsg" class="error-msg" style="display:none;"></div>
+    <div class="btn-row">
+      <button class="btn-primary" onclick="analyze()">▶ Analyze</button>
+      <button class="btn-secondary" onclick="clearAll()">✕ Clear</button>
+      <button class="btn-sample" onclick="loadSample('short')">Sample: Short</button>
+      <button class="btn-sample" onclick="loadSample('long')">Sample: Long</button>
+      <button class="btn-sample" onclick="loadSample('brca')">Sample: BRCA1-like</button>
+    </div>
+  </div>
+
+  <!-- Basic Stats -->
+  <div class="panel">
+    <div class="panel-title">Basic Statistics</div>
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card">
+        <div class="stat-value" id="statLen">—</div>
+        <div class="stat-label">Length (bp)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statGC" style="color:var(--accent2)">—</div>
+        <div class="stat-label">GC Content %</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statAT" style="color:var(--accent3)">—</div>
+        <div class="stat-label">AT Content %</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statMW" style="color:var(--C)">—</div>
+        <div class="stat-label">Mol. Weight (kDa)</div>
+      </div>
+    </div>
+
+    <!-- GC meter -->
+    <div style="margin-top:16px;">
+      <div style="font-size:0.7rem;color:var(--muted);font-family:'Share Tech Mono',monospace;margin-bottom:6px;">GC CONTENT METER</div>
+      <div class="gc-meter">
+        <div class="gc-fill" id="gcFill" style="width:0%">
+          <span class="gc-label" id="gcFillLabel"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nucleotide Frequency -->
+  <div class="panel">
+    <div class="panel-title">Nucleotide Frequency</div>
+    <div class="nuc-bar-wrap" id="nucBars">
+      <div class="empty-state">Run analysis to see nucleotide distribution</div>
+    </div>
+  </div>
+
+  <!-- Complement & Reverse -->
+  <div class="panel">
+    <div class="panel-title">Complement Strand</div>
+    <div style="font-size:0.7rem;color:var(--muted);margin-bottom:6px;font-family:'Share Tech Mono',monospace;">3' → 5' COMPLEMENT</div>
+    <div class="seq-display" id="complement"><span class="empty-state">—</span></div>
+    <div style="font-size:0.7rem;color:var(--muted);margin:10px 0 6px;font-family:'Share Tech Mono',monospace;">5' → 3' REVERSE COMPLEMENT</div>
+    <div class="seq-display" id="revComplement"><span class="empty-state">—</span></div>
+  </div>
+
+  <!-- mRNA Transcript -->
+  <div class="panel">
+    <div class="panel-title">mRNA Transcript (5'→3')</div>
+    <div style="font-size:0.7rem;color:var(--muted);margin-bottom:6px;font-family:'Share Tech Mono',monospace;">DNA → mRNA (T replaced by U)</div>
+    <div class="seq-display" id="mRNA"><span class="empty-state">—</span></div>
+
+    <div style="margin-top:14px;">
+      <div style="font-size:0.7rem;color:var(--muted);margin-bottom:6px;font-family:'Share Tech Mono',monospace;">MELTING TEMPERATURE (Tm)</div>
+      <div class="tm-display" id="tmValue">—°C</div>
+      <div class="tm-sub" id="tmMethod">—</div>
+    </div>
+  </div>
+
+  <!-- Protein Translation -->
+  <div class="panel">
+    <div class="panel-title">Protein Translation (Frame +1)</div>
+    <div style="font-size:0.7rem;color:var(--muted);margin-bottom:8px;font-family:'Share Tech Mono',monospace;">AMINO ACID SEQUENCE (1-LETTER CODE)</div>
+    <div class="protein-display" id="proteinSeq"><span class="empty-state">—</span></div>
+    <div style="margin-top:10px;font-size:0.72rem;color:var(--muted);font-family:'Share Tech Mono',monospace;" id="proteinInfo"></div>
+  </div>
+
+  <!-- ORF Finder -->
+  <div class="panel">
+    <div class="panel-title">ORF Finder (min 30 bp)</div>
+    <div style="overflow-x:auto;">
+      <table class="orf-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Start</th>
+            <th>End</th>
+            <th>Length</th>
+            <th>Strand</th>
+            <th>Sequence Preview</th>
+          </tr>
+        </thead>
+        <tbody id="orfTable">
+          <tr><td colspan="6" class="empty-state" style="padding:12px;">Run analysis to find ORFs</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Colored Sequence -->
+  <div class="panel full">
+    <div class="panel-title">Colored Sequence View
+      &nbsp;<span style="color:var(--A);font-family:'Share Tech Mono',monospace;">A</span>
+      &nbsp;<span style="color:var(--T);font-family:'Share Tech Mono',monospace;">T</span>
+      &nbsp;<span style="color:var(--G);font-family:'Share Tech Mono',monospace;">G</span>
+      &nbsp;<span style="color:var(--C);font-family:'Share Tech Mono',monospace;">C</span>
+    </div>
+    <div class="seq-display" id="coloredSeq" style="max-height:200px;line-height:2.2;"><span class="empty-state">Sequence will be colored per nucleotide after analysis</span></div>
+  </div>
+
+</div>
+
+<script>
+// ─── Codon Table ───────────────────────────────────────────────
+const CODON_TABLE = {
+  'UUU':'F','UUC':'F','UUA':'L','UUG':'L',
+  'CUU':'L','CUC':'L','CUA':'L','CUG':'L',
+  'AUU':'I','AUC':'I','AUA':'I','AUG':'M',
+  'GUU':'V','GUC':'V','GUA':'V','GUG':'V',
+  'UCU':'S','UCC':'S','UCA':'S','UCG':'S',
+  'CCU':'P','CCC':'P','CCA':'P','CCG':'P',
+  'ACU':'T','ACC':'T','ACA':'T','ACG':'T',
+  'GCU':'A','GCC':'A','GCA':'A','GCG':'A',
+  'UAU':'Y','UAC':'Y','UAA':'*','UAG':'*',
+  'CAU':'H','CAC':'H','CAA':'Q','CAG':'Q',
+  'AAU':'N','AAC':'N','AAA':'K','AAG':'K',
+  'GAU':'D','GAC':'D','GAA':'E','GAG':'E',
+  'UGU':'C','UGC':'C','UGA':'*','UGG':'W',
+  'CGU':'R','CGC':'R','CGA':'R','CGG':'R',
+  'AGU':'S','AGC':'S','AGA':'R','AGG':'R',
+  'GGU':'G','GGC':'G','GGA':'G','GGG':'G'
+};
+
+const COMPLEMENT = { A:'T', T:'A', G:'C', C:'G' };
+
+// ─── Sample Sequences ──────────────────────────────────────────
+const SAMPLES = {
+  short: 'ATGAAACCCGGGTTTTAAGCGATCGATCGATCGATAA',
+  long:  'ATGCTAGCTAGCTAGCTAGCTAGCATGCCCGGGAAATTTGGGCCCATGATCGATCGATCGATCGATCGATCGATCGAAATTTCCCGGGAAATGCTAGCTAGCTAGCGATCGATCGATCGATCGATCGATCGATCGAAATTTCCCGGG',
+  brca:  'ATGGATTTATCTGCTCTTCGCGTTGAAGAAGTACAAAATGTCATTAATGCTATGCAGAAAATCTTAGA'
+};
+
+function loadSample(key) {
+  document.getElementById('seqInput').value = SAMPLES[key];
+  analyze();
+}
+
+// ─── Validate ─────────────────────────────────────────────────
+function validate(seq) {
+  return /^[ATGC]+$/i.test(seq);
+}
+
+// ─── Complement ───────────────────────────────────────────────
+function getComplement(seq) {
+  return seq.split('').map(b => COMPLEMENT[b] || b).join('');
+}
+
+function getReverseComplement(seq) {
+  return getComplement(seq).split('').reverse().join('');
+}
+
+// ─── Color HTML ───────────────────────────────────────────────
+function colorSeq(seq) {
+  return seq.split('').map(b => `<span class="n-${b}">${b}</span>`).join('');
+}
+
+// ─── GC Content ───────────────────────────────────────────────
+function gcContent(seq) {
+  const gc = (seq.match(/[GC]/g) || []).length;
+  return ((gc / seq.length) * 100).toFixed(1);
+}
+
+// ─── Melting Temp ─────────────────────────────────────────────
+function meltingTemp(seq) {
+  const A = (seq.match(/A/g)||[]).length;
+  const T = (seq.match(/T/g)||[]).length;
+  const G = (seq.match(/G/g)||[]).length;
+  const C = (seq.match(/C/g)||[]).length;
+  if (seq.length < 14) {
+    return { tm: (A+T)*2 + (G+C)*4, method: 'Wallace Rule (< 14 bp)' };
+  } else {
+    const tm = 64.9 + 41*(G+C-16.4)/seq.length;
+    return { tm: tm.toFixed(1), method: 'Marmur & Doty Formula (≥ 14 bp)' };
+  }
+}
+
+// ─── Molecular Weight ─────────────────────────────────────────
+function molecularWeight(seq) {
+  // Average MW of dNMP (dAMP=331.2, dTMP=322.2, dGMP=347.2, dCMP=307.2) - 61.96 (water)
+  const weights = { A: 331.2, T: 322.2, G: 347.2, C: 307.2 };
+  let mw = seq.split('').reduce((s, b) => s + (weights[b]||0), 0);
+  mw = (mw - 61.96) / 1000; // kDa
+  return mw.toFixed(2);
+}
+
+// ─── Translate ─────────────────────────────────────────────────
+function translate(seq) {
+  const mrna = seq.replace(/T/g, 'U');
+  let protein = '';
+  for (let i = 0; i + 2 < mrna.length; i += 3) {
+    const codon = mrna.slice(i, i+3);
+    const aa = CODON_TABLE[codon] || '?';
+    if (aa === '*') { protein += '*'; break; }
+    protein += aa;
+  }
+  return protein;
+}
+
+// ─── ORF Finder ───────────────────────────────────────────────
+function findORFs(seq, minLen = 30) {
+  const orfs = [];
+  const seqs = [seq, getReverseComplement(seq)];
+  seqs.forEach((s, si) => {
+    for (let frame = 0; frame < 3; frame++) {
+      let i = frame;
+      while (i < s.length - 2) {
+        if (s.slice(i, i+3) === 'ATG') {
+          let j = i + 3;
+          while (j < s.length - 2) {
+            const codon = s.slice(j, j+3);
+            if (['TAA','TAG','TGA'].includes(codon)) {
+              const len = j + 3 - i;
+              if (len >= minLen) {
+                orfs.push({
+                  start: si === 0 ? i+1 : s.length - j - 3 + 1,
+                  end:   si === 0 ? j+3 : s.length - i,
+                  len,
+                  strand: si === 0 ? '+' : '-',
+                  seq: s.slice(i, j+3)
+                });
+              }
+              i = j + 3;
+              break;
+            }
+            j += 3;
+          }
+          if (j >= s.length - 2) i = j;
+          else if (i < j) { /* already moved */ }
+          else i++;
+        } else {
+          i += 3;
+        }
+      }
+    }
+  });
+  return orfs.sort((a, b) => b.len - a.len).slice(0, 8);
+}
+
+// ─── Main Analyze ─────────────────────────────────────────────
+function analyze() {
+  const raw = document.getElementById('seqInput').value.trim().toUpperCase().replace(/\s/g,'');
+  const errEl = document.getElementById('errorMsg');
+
+  if (!raw) { errEl.textContent = '⚠ Please enter a DNA sequence.'; errEl.style.display='block'; return; }
+  if (!validate(raw)) { errEl.textContent = '⚠ Invalid characters detected. Only A, T, G, C allowed.'; errEl.style.display='block'; return; }
+  errEl.style.display = 'none';
+
+  const seq = raw;
+
+  // Stats
+  const A = (seq.match(/A/g)||[]).length;
+  const T = (seq.match(/T/g)||[]).length;
+  const G = (seq.match(/G/g)||[]).length;
+  const C = (seq.match(/C/g)||[]).length;
+  const gc = +gcContent(seq);
+  const at = (100 - gc).toFixed(1);
+
+  document.getElementById('statLen').textContent = seq.length;
+  document.getElementById('statGC').textContent = gc + '%';
+  document.getElementById('statAT').textContent = at + '%';
+  document.getElementById('statMW').textContent = molecularWeight(seq);
+
+  // GC Meter
+  document.getElementById('gcFill').style.width = gc + '%';
+  document.getElementById('gcFillLabel').textContent = gc > 20 ? gc + '%' : '';
+
+  // Nucleotide bars
+  const nucData = [
+    { base: 'A', count: A, color: 'var(--A)' },
+    { base: 'T', count: T, color: 'var(--T)' },
+    { base: 'G', count: G, color: 'var(--G)' },
+    { base: 'C', count: C, color: 'var(--C)' },
+  ];
+  const nucBars = document.getElementById('nucBars');
+  nucBars.innerHTML = nucData.map(n => {
+    const pct = ((n.count / seq.length) * 100).toFixed(1);
+    return `
+      <div class="nuc-row">
+        <span class="nuc-label" style="color:${n.color}">${n.base}</span>
+        <div class="nuc-bar-bg">
+          <div class="nuc-bar-fill" style="width:${pct}%;background:${n.color};"></div>
+        </div>
+        <span class="nuc-pct">${pct}%</span>
+      </div>`;
+  }).join('');
+
+  // Complement
+  document.getElementById('complement').innerHTML = colorSeq(getComplement(seq));
+  document.getElementById('revComplement').innerHTML = colorSeq(getReverseComplement(seq));
+
+  // mRNA
+  const mrna = seq.replace(/T/g, 'U');
+  document.getElementById('mRNA').innerHTML =
+    mrna.split('').map(b => b === 'U'
+      ? `<span style="color:var(--accent3)">${b}</span>`
+      : `<span class="n-${b}">${b}</span>`).join('');
+
+  // Tm
+  const { tm, method } = meltingTemp(seq);
+  document.getElementById('tmValue').textContent = tm + '°C';
+  document.getElementById('tmMethod').textContent = method;
+
+  // Protein
+  const protein = translate(seq);
+  document.getElementById('proteinSeq').textContent = protein || '(no translation)';
+  document.getElementById('proteinInfo').textContent =
+    `${protein.replace('*','').length} amino acids${protein.includes('*') ? ' · stop codon found' : ' · no stop codon'}`;
+
+  // ORFs
+  const orfs = findORFs(seq);
+  const tbody = document.getElementById('orfTable');
+  if (orfs.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-state" style="padding:12px;">No ORFs found (min 30 bp)</td></tr>`;
+  } else {
+    tbody.innerHTML = orfs.map((o, i) => `
+      <tr>
+        <td style="color:var(--muted)">${i+1}</td>
+        <td>${o.start}</td>
+        <td>${o.end}</td>
+        <td style="color:var(--accent)">${o.len} bp</td>
+        <td><span class="badge ${o.strand === '+' ? 'badge-plus' : 'badge-minus'}">${o.strand}</span></td>
+        <td class="orf-seq">${o.seq.slice(0,24)}${o.seq.length > 24 ? '…' : ''}</td>
+      </tr>`).join('');
+  }
+
+  // Colored Seq
+  document.getElementById('coloredSeq').innerHTML = colorSeq(seq);
+
+  // Animate
+  document.querySelectorAll('.panel').forEach((p, i) => {
+    p.style.animation = 'none';
+    p.offsetHeight;
+    p.style.animation = `reveal 0.3s ease ${i * 0.05}s forwards`;
+  });
+}
+
+function clearAll() {
+  document.getElementById('seqInput').value = '';
+  document.getElementById('errorMsg').style.display = 'none';
+  ['statLen','statGC','statAT','statMW'].forEach(id => document.getElementById(id).textContent = '—');
+  document.getElementById('gcFill').style.width = '0%';
+  document.getElementById('gcFillLabel').textContent = '';
+  document.getElementById('nucBars').innerHTML = '<div class="empty-state">Run analysis to see nucleotide distribution</div>';
+  document.getElementById('complement').innerHTML = '<span class="empty-state">—</span>';
+  document.getElementById('revComplement').innerHTML = '<span class="empty-state">—</span>';
+  document.getElementById('mRNA').innerHTML = '<span class="empty-state">—</span>';
+  document.getElementById('tmValue').textContent = '—°C';
+  document.getElementById('tmMethod').textContent = '—';
+  document.getElementById('proteinSeq').innerHTML = '<span class="empty-state">—</span>';
+  document.getElementById('proteinInfo').textContent = '';
+  document.getElementById('orfTable').innerHTML = '<tr><td colspan="6" class="empty-state" style="padding:12px;">Run analysis to find ORFs</td></tr>';
+  document.getElementById('coloredSeq').innerHTML = '<span class="empty-state">Sequence will be colored per nucleotide after analysis</span>';
+}
+</script>
+</body>
+</html>
